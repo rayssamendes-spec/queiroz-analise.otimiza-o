@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Otimizador de Criativos Queiroz - Professional Polish</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        
+        :root {
+            --bg: #0a0a0a;
+            --surface: #141414;
+            --surface-alt: #1e1e1e;
+            --border: #333333;
+            --text: #e0e0e0;
+            --text-dim: #888888;
+            --accent: #ffffff;
+            --red: #ff4444;
+            --yellow: #ffcc00;
+            --green: #00cc66;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        .polish-border { border-color: var(--border); }
+        .text-polish-dim { color: var(--text-dim); }
+        
+        input, textarea {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: inherit;
+        }
+
+        .btn-polish {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-polish:hover { background: var(--surface-alt); }
+        .btn-active { background: var(--red); color: white; border-color: var(--red); }
+        .btn-active:hover { background: #e63e3e; }
+
+        .metric-input {
+            background: var(--surface-alt);
+            border-radius: 4px;
+            width: 60px;
+            padding: 4px;
+            text-align: center;
+            font-size: 13px;
+        }
+        
+        .metric-input:disabled {
+            background: transparent;
+        }
+
+        .diag-card {
+            background: var(--surface-alt);
+            border-left: 4px solid var(--border);
+            padding: 16px;
+            transition: all 0.3s;
+        }
+
+        .diag-card.good { border-left-color: var(--green); }
+        .diag-card.warn { border-left-color: var(--yellow); }
+        .diag-card.bad { border-left-color: var(--red); }
+
+        /* Custom spacing to match the Professional Polish request exactly */
+        .wrapper { max-width: 1400px; margin: 0 auto; px: 40px; }
+        
+        .glass-modal {
+            background: rgba(10, 10, 10, 0.95);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <nav class="border-b border-[#333333] sticky top-0 bg-[#0a0a0a] z-40">
+        <div class="max-w-[1400px] mx-auto px-10 h-24 flex items-center justify-between">
+            <div class="flex-1">
+                <input type="text" id="main-headline" class="w-full text-2xl font-bold tracking-tight text-white uppercase placeholder:text-[#1e1e1e]" value="OTIMIZAÇÃO DE CRIATIVOS - QUEIROZ" readonly>
+                <div class="flex gap-6 mt-1 text-[11px] text-[#888888] font-bold uppercase tracking-widest">
+                    <span>CAMPANHA: <input type="text" id="main-campaign" class="w-40" value="CAMPANHA PRINCIPAL" readonly></span>
+                    <span>DATA: <input type="text" id="main-date" class="w-24 border-none" value="17/04/2026" readonly></span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <button onclick="copyShareLink()" class="btn-polish">
+                    <i data-lucide="copy" class="w-3 h-3"></i> <span>Compartilhar</span>
+                </button>
+                <button id="lockBtn" onclick="toggleEdit()" class="btn-polish">
+                    <i data-lucide="lock" class="w-3 h-3"></i> <span>Ativar Edição</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main id="creatives-container" class="max-w-[1400px] mx-auto px-10 py-10 space-y-20">
+        <!-- Creatives will be rendered here -->
+    </main>
+
+    <!-- Footer Action -->
+    <div id="add-btn-container" class="max-w-[1400px] mx-auto px-10 pb-20 hidden">
+        <button onclick="addCreative()" class="w-full py-6 border border-dashed border-[#333333] rounded-lg text-[#888888] hover:text-white hover:border-[#888888] transition-all text-[11px] font-bold uppercase tracking-widest">
+            + Adicionar Novo Criativo
+        </button>
+    </div>
+
+    <!-- Password Modal -->
+    <div id="passwordModal" class="fixed inset-0 glass-modal z-50 hidden flex items-center justify-center p-6">
+        <div class="bg-[#141414] border border-[#333333] rounded-lg p-10 w-full max-w-sm space-y-8">
+            <div class="text-center">
+                <h2 class="text-xl font-bold uppercase tracking-[2px]">Acesso Restrito</h2>
+                <p class="text-[11px] text-[#888888] font-medium uppercase mt-2">Senha para edição</p>
+            </div>
+            <div class="space-y-4">
+                <input type="password" id="passwordInput" placeholder="••••" class="w-full bg-[#1e1e1e] border border-[#333333] rounded px-4 py-4 text-center text-2xl tracking-[1em]">
+                <div class="flex gap-2">
+                    <button onclick="closeModal()" class="flex-1 py-3 text-[10px] uppercase font-bold text-[#888888]">Cancelar</button>
+                    <button onclick="verifyPassword()" class="flex-1 bg-white text-black py-3 rounded font-bold text-[10px] uppercase">Liberar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const MASTER_PASSWORD = "1234";
+        let state = {
+            headline: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+            campaign: "FAST TRAFFIC",
+            date: "13/04/2026",
+            creatives: [
+                {
+                    id: "c1",
+                    name: "ADV 12 #JACQUELINE",
+                    campaignName: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+                    url: "https://www.facebook.com/reel/2066109430953252",
+                    metrics: {
+                        today: { hook: "30.38", hold: "2.67", ctr: "1.09" },
+                        yesterday: { hook: "29.15", hold: "2.72", ctr: "1.25" },
+                        threeDays: { hook: "29.70", hold: "2.68", ctr: "1.00" },
+                        sevenDays: { hook: "30.38", hold: "2.67", ctr: "1.09" }
+                    },
+                    customDirection: "Direcionamento Automático:\n- Inserir cortes rápidos, melhorar o ritmo e adicionar legendas dinâmicas.\n\nDiretrizes Adicionais:\n- Mostrar resultado no início\n- Legendas grandes e centralizadas\n- Ritmo mais dinâmico"
+                },
+                {
+                    id: "c2",
+                    name: "ADV 16 #ANDERSON",
+                    campaignName: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+                    url: "https://facebook.com/reel/1282725013960085/?s=single_unit",
+                    metrics: {
+                        today: { hook: "15.42", hold: "2.50", ctr: "0.42" },
+                        yesterday: { hook: "16.35", hold: "2.13", ctr: "0.83" },
+                        threeDays: { hook: "16.54", hold: "2.31", ctr: "0.95" },
+                        sevenDays: { hook: "17.24", hold: "2.37", ctr: "0.99" }
+                    },
+                    customDirection: "Direcionamento Automático:\n- Melhorar o Hook (primeiros 3 segundos), usar cores vibrantes ou movimento rápido.\n- Inserir cortes rápidos, melhorar o ritmo e adicionar legendas dinâmicas.\n- Ajustar a Call to Action (CTA) e reforçar a oferta no final.\n\nDiretrizes Adicionais:\n- Mostrar resultado no início\n- Legendas grandes e centralizadas\n- Ritmo mais dinâmico"
+                },
+                {
+                    id: "c3",
+                    name: "ADV 10 #JACQUELINE",
+                    campaignName: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+                    url: "https://facebook.com/reel/966948162931645/?s=single_unit",
+                    metrics: {
+                        today: { hook: "17.91", hold: "1.59", ctr: "0.35" },
+                        yesterday: { hook: "22.48", hold: "2.40", ctr: "1.42" },
+                        threeDays: { hook: "20.53", hold: "1.94", ctr: "1.11" },
+                        sevenDays: { hook: "21.79", hold: "1.87", ctr: "1.42" }
+                    },
+                    customDirection: "Direcionamento Automático:\n- Melhorar o Hook (primeiros 3 segundos), usar cores vibrantes ou movimento rápido.\n- Inserir cortes rápidos, melhorar o ritmo e adicionar legendas dinâmicas.\n- Ajustar a Call to Action (CTA) e reforçar a oferta no final.\n\nDiretrizes Adicionais:\n- Mostrar resultado no início\n- Legendas grandes e centralizadas\n- Ritmo mais dinâmico"
+                },
+                {
+                    id: "c4",
+                    name: "ADV 01 #FERNANDA",
+                    campaignName: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+                    url: "https://facebook.com/reel/2472589736516898/?s=single_unit",
+                    metrics: {
+                        today: { hook: "21.95", hold: "3.50", ctr: "1.53" },
+                        yesterday: { hook: "21.41", hold: "3.36", ctr: "1.27" },
+                        threeDays: { hook: "21.99", hold: "3.28", ctr: "1.42" },
+                        sevenDays: { hook: "21.97", hold: "2.99", ctr: "1.39" }
+                    },
+                    customDirection: "Direcionamento Automático:\n- Testar variações de headline nos primeiros segundos.\n- Inserir cortes rápidos, melhorar o ritmo e adicionar legendas dinâmicas.\n\nDiretrizes Adicionais:\n- Mostrar resultado no início\n- Legendas grandes e centralizadas\n- Ritmo mais dinâmico"
+                },
+                {
+                    id: "c5",
+                    name: "ADV 11 #JACQUELINE",
+                    campaignName: "RM [TC 01 20] [FAST TRAFFC] [13/04/2026] [FERNANDA - THIAGO - JACQUELINE - ANDERSON]",
+                    url: "https://facebook.com/reel/1717046185972119/?s=single_unit",
+                    metrics: {
+                        today: { hook: "15.91", hold: "2.36", ctr: "1.85" },
+                        yesterday: { hook: "17.12", hold: "2.11", ctr: "1.53" },
+                        threeDays: { hook: "17.26", hold: "2.58", ctr: "1.87" },
+                        sevenDays: { hook: "18.02", hold: "2.63", ctr: "1.77" }
+                    },
+                    customDirection: "Direcionamento Automático:\n- Melhorar o Hook (primeiros 3 segundos), usar cores vibrantes ou movimento rápido.\n- Inserir cortes rápidos, melhorar o ritmo e adicionar legendas dinâmicas.\n\nDiretrizes Adicionais:\n- Mostrar resultado no início\n- Legendas grandes e centralizadas\n- Ritmo mais dinâmico"
+                }
+            ]
+        };
+        let isLocked = true;
+
+        // --- Core Functions ---
+        function createCreative(index) {
+            return {
+                id: Date.now() + index,
+                name: `ANÚNCIO #${index + 1}`,
+                campaignName: "CAMPANHA PADRÃO",
+                url: "",
+                metrics: {
+                    today: { hook: "0", hold: "0", ctr: "0" },
+                    yesterday: { hook: "0", hold: "0", ctr: "0" },
+                    threeDays: { hook: "0", hold: "0", ctr: "0" },
+                    sevenDays: { hook: "0", hold: "0", ctr: "0" }
+                },
+                customDirection: ""
+            };
+        }
+
+        function toggleEdit() {
+            if (isLocked) {
+                document.getElementById('passwordModal').classList.remove('hidden');
+            } else {
+                isLocked = true;
+                updateAppUI();
+            }
+        }
+
+        function verifyPassword() {
+            const input = document.getElementById('passwordInput').value;
+            if (input === MASTER_PASSWORD) {
+                isLocked = false;
+                closeModal();
+                updateAppUI();
+            } else {
+                alert('Senha incorreta.');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            document.getElementById('passwordInput').value = '';
+        }
+
+        function updateAppUI() {
+            // Update Header Buttons
+            const lockBtn = document.getElementById('lockBtn');
+            lockBtn.innerHTML = isLocked ? '<i data-lucide="lock" class="w-3 h-3"></i> <span>Ativar Edição</span>' : '<i data-lucide="unlock" class="w-3 h-3"></i> <span>Desativar Edição</span>';
+            if (isLocked) lockBtn.classList.remove('btn-active'); else lockBtn.classList.add('btn-active');
+
+            // Header Inputs
+            document.getElementById('main-headline').readOnly = isLocked;
+            document.getElementById('main-campaign').readOnly = isLocked;
+            document.getElementById('main-date').readOnly = isLocked;
+
+            // Show/Hide Add Button
+            document.getElementById('add-btn-container').classList.toggle('hidden', isLocked);
+
+            renderCreatives();
+            lucide.createIcons();
+        }
+
+        function renderCreatives() {
+            const container = document.getElementById('creatives-container');
+            container.innerHTML = '';
+            
+            state.creatives.forEach((c, idx) => {
+                const diag = getDiagnosis(c.metrics.today);
+                const block = document.createElement('div');
+                block.className = 'grid grid-cols-1 lg:grid-cols-[380px_1fr] gap-10 items-start relative';
+                block.innerHTML = `
+                    <!-- Left: Metrics -->
+                    <div class="space-y-6">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase text-[#888888] tracking-[2px] mb-4 flex justify-between items-center">
+                                Métricas de Performance
+                                ${!isLocked && state.creatives.length > 1 ? `<button onclick="removeCreative(${c.id})" class="text-[#888888] hover:text-[#ff4444] lowercase font-medium tracking-normal">remover</button>` : ''}
+                            </div>
+                            <div class="bg-[#141414] border border-[#333333] rounded-lg p-5">
+                                <table class="w-full text-left text-[13px]">
+                                    <thead>
+                                        <tr class="border-b border-[#333333]">
+                                            <th class="pb-3 text-[#888888] font-normal">Período</th>
+                                            <th class="pb-3 text-[#888888] font-normal">Hook %</th>
+                                            <th class="pb-3 text-[#888888] font-normal">Hold %</th>
+                                            <th class="pb-3 text-[#888888] font-normal">CTR %</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-[#333333]">
+                                        ${renderMetricRows(c)}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase text-[#888888] tracking-[2px] mb-4">Link do Criativo</div>
+                            <div class="space-y-2">
+                                <input type="text" value="${c.url}" onchange="updateCreativeField(${c.id}, 'url', this.value)" ${isLocked ? 'readonly' : ''} placeholder="URL..." class="bg-[#1e1e1e] border border-[#333333] rounded w-full px-3 py-2 text-sm">
+                                <button onclick="window.open('${c.url}', '_blank')" class="btn-polish w-full normal-case text-sm h-11 justify-center" ${!c.url ? 'disabled' : ''}>Acessar Criativo</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: Diagnosis -->
+                    <div class="space-y-6">
+                        <div>
+                            <div class="text-[10px] font-extrabold uppercase text-[#888888] tracking-[2px] mb-4 flex flex-col sm:flex-row justify-between sm:items-end gap-2">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="opacity-50">CAMPANHA:</span>
+                                        <input type="text" value="${c.campaignName}" onchange="updateCreativeField(${c.id}, 'campaignName', this.value)" ${isLocked ? 'readonly' : ''} class="font-black text-white uppercase placeholder:text-[#1e1e1e]" placeholder="CAMPANHA">
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="opacity-50">ANÚNCIO:</span>
+                                        <input type="text" value="${c.name}" onchange="updateCreativeField(${c.id}, 'name', this.value)" ${isLocked ? 'readonly' : ''} class="font-black text-white uppercase placeholder:text-[#1e1e1e]" placeholder="ANÚNCIO">
+                                    </div>
+                                </div>
+                                <span class="hidden sm:block text-right">Diagnóstico Automático (Hoje)</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-3">
+                                ${renderDiagnosisCards(diag, c.metrics.today)}
+                            </div>
+                        </div>
+                        <div class="flex-1 flex flex-col min-h-[300px]">
+                            <div class="text-[10px] font-extrabold uppercase text-[#888888] tracking-[2px] mb-4">👉 Direcionamento para o audiovisual</div>
+                            <textarea onchange="updateCreativeField(${c.id}, 'customDirection', this.value)" ${isLocked ? 'readonly' : ''} class="flex-1 bg-[#1e1e1e] border border-[#333333] rounded p-4 text-[13px] leading-relaxed resize-none outline-none focus:border-[#888888]" placeholder="Direcionamento...">${c.customDirection}</textarea>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+        }
+
+        function renderMetricRows(creative) {
+            const labels = { today: 'Hoje', yesterday: 'Ontem', threeDays: '3 dias', sevenDays: '7 dias' };
+            return Object.keys(labels).map(key => `
+                <tr>
+                    <td class="py-3 font-medium">${labels[key]}</td>
+                    <td class="py-2"><input type="text" value="${creative.metrics[key].hook}" onchange="updateMetric(${creative.id}, '${key}', 'hook', this.value)" ${isLocked ? 'disabled' : ''} class="metric-input"></td>
+                    <td class="py-2"><input type="text" value="${creative.metrics[key].hold}" onchange="updateMetric(${creative.id}, '${key}', 'hold', this.value)" ${isLocked ? 'disabled' : ''} class="metric-input"></td>
+                    <td class="py-2"><input type="text" value="${creative.metrics[key].ctr}" onchange="updateMetric(${creative.id}, '${key}', 'ctr', this.value)" ${isLocked ? 'disabled' : ''} class="metric-input"></td>
+                </tr>
+            `).join('');
+        }
+
+        function renderDiagnosisCards(diag, metrics) {
+            return Object.keys(diag).map(key => {
+                const info = diag[key];
+                const border = info.status.includes('RUIM') ? '#ff4444' : (info.status.includes('ALERTA') ? '#ffcc00' : '#00cc66');
+                const emoji = info.status === 'BOM' ? "🟢" : (info.status === 'ALERTA' ? "🟡" : "🔴");
+                return `
+                    <div class="bg-[#1e1e1e] border-l-4 p-4 space-y-2" style="border-left-color: ${border}">
+                        <div class="text-[10px] uppercase text-[#888888] font-bold tracking-wider">${key} rate</div>
+                        <div class="text-xl font-bold text-white">${metrics[key]}%</div>
+                        <div class="text-[11px] font-bold" style="color: ${border}">${emoji} ${info.status}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getDiagnosis(m) {
+            const h = parseFloat(m.hook) || 0;
+            const hl = parseFloat(m.hold) || 0;
+            const c = parseFloat(m.ctr) || 0;
+            
+            const diag = {
+                hook: { status: 'BOM', action: 'Ganhos excelentes.' },
+                hold: { status: 'BOM', action: 'Retenção sólida.' },
+                ctr: { status: 'BOM', action: 'Engajamento alto.' }
+            };
+
+            if (h < 20) diag.hook = { status: 'RUIM', action: 'Melhorar os primeiros 3 segundos.' };
+            else if (h <= 25) diag.hook = { status: 'ALERTA', action: 'Testar novos ganchos.' };
+
+            if (hl < 4.89) diag.hold = { status: 'MUITO RUIM', action: 'Vídeo chato. Usar cortes rápidos.' };
+            else if (hl <= 6) diag.hold = { status: 'ALERTA', action: 'Otimizar o ritmo do vídeo.' };
+
+            if (c < 1) diag.ctr = { status: 'RUIM', action: 'Ajustar a CTA final.' };
+
+            return diag;
+        }
+
+        function getAutoDirection(m) {
+            const diag = getDiagnosis(m);
+            const sugs = [];
+            if (diag.hook.status !== 'BOM') sugs.push("- " + diag.hook.action);
+            if (diag.hold.status !== 'BOM') sugs.push("- " + diag.hold.action);
+            if (diag.ctr.status !== 'BOM') sugs.push("- " + diag.ctr.action);
+            
+            return sugs.length ? "DIRECIONAMENTO SUGERIDO:\n" + sugs.join('\n') + "\n\nDIRETRIZES GERAIS:\n- Cortes rápidos\n- Legendas grandes" : "PERFORMANCE EXCELENTE.";
+        }
+
+        // --- Event Handlers ---
+        function addCreative() {
+            state.creatives.push(createCreative(state.creatives.length));
+            persist();
+            updateAppUI();
+        }
+
+        function removeCreative(id) {
+            state.creatives = state.creatives.filter(c => c.id !== id);
+            persist();
+            updateAppUI();
+        }
+
+        function updateCreativeField(id, field, val) {
+            const c = state.creatives.find(x => x.id === id);
+            if (c) c[field] = val;
+            persist();
+            if (field !== 'customDirection') updateAppUI();
+        }
+
+        function updateMetric(id, period, key, val) {
+            const c = state.creatives.find(x => x.id === id);
+            if (c) {
+                c.metrics[period][key] = val;
+                if (!c.customDirection || c.customDirection.includes("DIRECIONAMENTO SUGERIDO")) {
+                    c.customDirection = getAutoDirection(c.metrics.today);
+                }
+            }
+            persist();
+            updateAppUI();
+        }
+
+        function persist() {
+            localStorage.setItem('queiroz_data_v2', JSON.stringify(state));
+            const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+            window.history.replaceState(null, "", "#" + encoded);
+        }
+
+        function load() {
+            const hash = window.location.hash.substring(1);
+            if (hash) {
+                try {
+                    state = JSON.parse(decodeURIComponent(escape(atob(hash))));
+                } catch(e) { console.error(e); }
+            } else {
+                const saved = localStorage.getItem('queiroz_data_v2');
+                if (saved) state = JSON.parse(saved);
+            }
+            if (state.creatives.length === 0) state.creatives.push(createCreative(0));
+            updateAppUI();
+        }
+
+        function copyShareLink() {
+            navigator.clipboard.writeText(window.location.href);
+            alert("Link copiado com sucesso!");
+        }
+
+        // --- Start ---
+        load();
+        
+        // Listeners for top fields
+        ['main-headline', 'main-campaign', 'main-date'].forEach(id => {
+            document.getElementById(id).addEventListener('change', (e) => {
+                const key = id.replace('main-', '');
+                state[key] = e.target.value;
+                persist();
+            });
+        });
+        
+    </script>
+</body>
+</html>
